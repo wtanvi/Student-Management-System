@@ -1,11 +1,14 @@
 
+import sqlite3
+import re
 from database import connect_db
 
+
 def add_student():
-    name = input("Enter student name: ")
-    age = int(input("Enter student age: "))
-    course = input("Enter course: ")
-    email = input("Enter email: ")
+    name = input("Enter student name: ").strip()
+    age = get_valid_age()
+    course = input("Enter course: ").strip()
+    email = get_valid_email()
 
     conn = connect_db()
     cursor = conn.cursor()
@@ -19,8 +22,8 @@ def add_student():
         conn.commit()
         print("Student added successfully!")
 
-    except Exception as e:
-        print("Error:", e)
+    except sqlite3.IntegrityError:
+        print("Error: This email is already registered.")
 
     finally:
         conn.close()
@@ -68,32 +71,51 @@ def search_student():
     conn.close()
 
 
+
 def update_student():
     student_id = input("Enter student ID: ")
 
-    name = input("Enter new name: ")
-    age = int(input("Enter new age: "))
-    course = input("Enter new course: ")
-    email = input("Enter new email: ")
+    name = input("Enter new name: ").strip()
+    age = get_valid_age()
+    course = input("Enter new course: ").strip()
+    email = get_valid_email()
 
     conn = connect_db()
     cursor = conn.cursor()
 
-    cursor.execute("""
-        UPDATE students
-        SET name = ?, age = ?, course = ?, email = ?
-        WHERE id = ?
-    """, (name, age, course, email, student_id))
+    try:
+        cursor.execute("""
+            UPDATE students
+            SET name = ?, age = ?, course = ?, email = ?
+            WHERE id = ?
+        """, (name, age, course, email, student_id))
 
-    conn.commit()
+        conn.commit()
 
-    if cursor.rowcount > 0:
-        print("Student updated successfully!")
-    else:
-        print("Student not found.")
+        if cursor.rowcount > 0:
+            print("Student updated successfully!")
+        else:
+            print("Student not found.")
 
-    conn.close()
+    except sqlite3.IntegrityError:
+        print("Error: This email is already registered.")
 
+    finally:
+        conn.close()
+
+
+def get_valid_age():
+    while True:
+        try:
+            age = int(input("Enter student age: "))
+
+            if age <= 0 or age > 120:
+                print("Please enter a valid age.")
+            else:
+                return age
+
+        except ValueError:
+            print("Age must be a number. Try again.")
 
 def delete_student():
     student_id = input("Enter student ID: ")
@@ -114,3 +136,14 @@ def delete_student():
         print("Student not found.")
 
     conn.close()
+
+def get_valid_email():
+    while True:
+        email = input("Enter email: ").strip()
+
+        pattern = r'^[\w.-]+@[\w.-]+\.[a-zA-Z]{2,}$'
+
+        if re.match(pattern, email):
+            return email
+        else:
+            print("Invalid email format. Try again.")
